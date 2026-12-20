@@ -1,7 +1,7 @@
 name: Agent contribution preflight
 on:
   push:
-    branches: [ci/5716-arm-test-tmp]
+    branches: [ci/5716-arm-artifacts]
 permissions:
   contents: read
 jobs:
@@ -70,13 +70,12 @@ jobs:
         if: ${{ !cancelled() && (steps.unix.outcome == 'success' || steps.windows.outcome == 'success') }}
         shell: bash
         run: bash src/Misc/check-symlinks.sh
-      - name: Create owner-only VSTest temporary directories
+      - name: Create an owner-only VSTest artifacts base directory
         shell: bash
         run: |
-          runtime_dir="$(mktemp -d "$RUNNER_TEMP/vstest-runtime.XXXXXXXX")"
-          temp_dir="$(mktemp -d "$RUNNER_TEMP/vstest-temp.XXXXXXXX")"
-          chmod 700 "$runtime_dir" "$temp_dir"
-          printf 'XDG_RUNTIME_DIR=%s\nTMPDIR=%s\n' "$runtime_dir" "$temp_dir" >> "$GITHUB_ENV"
+          artifact_dir="$(mktemp -d "$RUNNER_TEMP/vstest-artifacts.XXXXXXXX")"
+          chmod 700 "$artifact_dir"
+          printf 'VSTEST_ARTIFACTS_BASE_DIRECTORY=%s\n' "$artifact_dir" >> "$GITHUB_ENV"
       - name: Unix L0 unit tests and coverage
         if: ${{ !cancelled() && runner.os != 'Windows' && matrix.unit && steps.unix.outcome == 'success' }}
         working-directory: src
