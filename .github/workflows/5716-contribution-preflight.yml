@@ -1,7 +1,7 @@
 name: Agent contribution preflight
 on:
   push:
-    branches: [ci/5716-windows-retry]
+    branches: [ci/5716-windows-shortpath]
 permissions:
   contents: read
 jobs:
@@ -68,40 +68,52 @@ jobs:
               tree.write(filename, encoding='utf-8', xml_declaration=True)
           print('Framework package versions are unchanged; non-framework packages retain the upstream feed.')
           PYTHON
+      - name: Copy verified checkout to the standard short Azure Pipelines path
+        shell: pwsh
+        run: |
+          $source = 'D:\a\1\s'
+          if (Test-Path $source) { throw "Validation path already exists" }
+          robocopy $env:GITHUB_WORKSPACE $source /E /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          $actual = git -C $source rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:TEST_SHA) { throw "Unexpected source commit" }
+          Write-Host "Tested source commit: $actual"
+          exit 0
       - name: Build and layout Release on Unix
         id: unix
         if: runner.os != 'Windows'
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: bash
         run: ./dev.sh layout net10.0 Release '${{ matrix.rid }}'
       - name: Build and layout Release on Windows
         id: windows
         if: runner.os == 'Windows'
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: cmd
         run: dev.cmd layout net10.0 Release ${{ matrix.rid }}
       - name: Check layout symlinks
         if: ${{ !cancelled() && (steps.unix.outcome == 'success' || steps.windows.outcome == 'success') }}
         shell: bash
+        working-directory: D:\a\1\s
         run: bash src/Misc/check-symlinks.sh
       - name: Unix L0 unit tests and coverage
         if: ${{ !cancelled() && runner.os != 'Windows' && matrix.unit && steps.unix.outcome == 'success' }}
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: bash
         run: ./dev.sh testl0 net10.0 Debug '${{ matrix.rid }}'
       - name: Windows L0 unit tests and coverage
         if: ${{ !cancelled() && runner.os == 'Windows' && matrix.unit && steps.windows.outcome == 'success' }}
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: cmd
         run: dev.cmd testl0 net10.0 Debug ${{ matrix.rid }}
       - name: Unix L1 functional tests
         if: ${{ !cancelled() && runner.os != 'Windows' && matrix.functional && steps.unix.outcome == 'success' }}
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: bash
         run: ./dev.sh testl1 net10.0 Debug '${{ matrix.rid }}'
       - name: Windows L1 functional tests
         if: ${{ !cancelled() && runner.os == 'Windows' && matrix.functional && steps.windows.outcome == 'success' }}
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: cmd
         run: dev.cmd testl1 net10.0 Debug ${{ matrix.rid }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -109,6 +121,6 @@ jobs:
         with:
           name: results-${{ matrix.label || 'patch' }}-${{ matrix.rid }}
           path: |
-            src/Test/TestResults
-            _l1/TestResults
+            D:/a/1/s/src/Test/TestResults
+            D:/a/1/s/_l1/TestResults
           if-no-files-found: warn

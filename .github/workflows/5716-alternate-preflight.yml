@@ -1,7 +1,7 @@
 name: Alternate agent package build preflight
 on:
   push:
-    branches: [ci/5716-windows-retry]
+    branches: [ci/5716-windows-shortpath]
 permissions:
   contents: read
 jobs:
@@ -67,9 +67,20 @@ jobs:
               tree.write(filename, encoding='utf-8', xml_declaration=True)
           print('Framework package versions are unchanged; non-framework packages retain the upstream feed.')
           PYTHON
+      - name: Copy verified checkout to the standard short Azure Pipelines path
+        shell: pwsh
+        run: |
+          $source = 'D:\a\1\s'
+          if (Test-Path $source) { throw "Validation path already exists" }
+          robocopy $env:GITHUB_WORKSPACE $source /E /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          $actual = git -C $source rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:TEST_SHA) { throw "Unexpected source commit" }
+          Write-Host "Tested source commit: $actual"
+          exit 0
       - name: Build each alternate package target on Unix
         if: runner.os != 'Windows'
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: bash
         run: |
           for target_rid in $RID_LIST; do
@@ -78,7 +89,7 @@ jobs:
           done
       - name: Build each alternate package target on Windows
         if: runner.os == 'Windows'
-        working-directory: src
+        working-directory: D:\a\1\s\src
         shell: cmd
         run: |
           for %%r in (%RID_LIST%) do (
