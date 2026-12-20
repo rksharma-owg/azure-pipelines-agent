@@ -1,7 +1,7 @@
 name: Agent contribution preflight
 on:
   push:
-    branches: [ci/5716-arm-artifacts]
+    branches: [ci/5716-arm-ubuntu2204]
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04-arm, rid: linux-arm64, unit: true, functional: true}
-          - {os: ubuntu-24.04-arm, rid: linux-musl-arm64, unit: true, functional: false}
-          - {os: ubuntu-24.04-arm, rid: linux-arm64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
+          - {os: ubuntu-22.04-arm, rid: linux-arm64, unit: true, functional: true}
+          - {os: ubuntu-22.04-arm, rid: linux-musl-arm64, unit: true, functional: false}
+          - {os: ubuntu-22.04-arm, rid: linux-arm64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
     env:
       TEST_SHA: ${{ matrix.sha || '51f59b0df7e24a7f9ba272e4a01b1a4eca84e52d' }}
     steps:
