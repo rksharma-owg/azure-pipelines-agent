@@ -1,7 +1,7 @@
 name: Agent contribution preflight
 on:
   push:
-    branches: [ci/5716-synced-validation]
+    branches: [ci/5716-windows-retry]
 permissions:
   contents: read
 jobs:
@@ -16,14 +16,7 @@ jobs:
           - {os: windows-2022, rid: win-x64, unit: true, functional: true}
           - {os: windows-2022, rid: win-x86, unit: true, functional: true}
           - {os: windows-2022, rid: win-arm64, unit: false, functional: false}
-          - {os: ubuntu-24.04, rid: linux-x64, unit: true, functional: true}
-          - {os: ubuntu-24.04-arm, rid: linux-arm64, unit: true, functional: true}
-          - {os: ubuntu-24.04, rid: linux-arm, unit: false, functional: false}
-          - {os: ubuntu-24.04, rid: linux-musl-x64, unit: true, functional: false}
-          - {os: ubuntu-24.04-arm, rid: linux-musl-arm64, unit: true, functional: false}
-          - {os: macos-15-intel, rid: osx-x64, unit: true, functional: true}
-          - {os: macos-15, rid: osx-arm64, unit: true, functional: true}
-          - {os: ubuntu-24.04, rid: linux-x64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
+          - {os: windows-2022, rid: win-x64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
     env:
       TEST_SHA: ${{ matrix.sha || '51f59b0df7e24a7f9ba272e4a01b1a4eca84e52d' }}
     steps:
@@ -39,6 +32,19 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
+      - name: Provide unzip for the Windows agent build
+        shell: pwsh
+        run: |
+          $gitTools = Join-Path $env:ProgramFiles 'Git\usr\bin'
+          if (Test-Path (Join-Path $gitTools 'unzip.exe')) {
+            Add-Content -Path $env:GITHUB_PATH -Value $gitTools
+          } elseif (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Verify unzip in the build shell
+        shell: bash
+        run: command -v unzip
       - name: Restore public SDK framework packs from their public source
         shell: bash
         run: |
