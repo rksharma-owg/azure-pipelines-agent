@@ -1,7 +1,7 @@
 name: Agent contribution preflight
 on:
   push:
-    branches: [ci/5716-synced-validation]
+    branches: [ci/5716-arm-test-tmp]
 permissions:
   contents: read
 jobs:
@@ -13,17 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: windows-2022, rid: win-x64, unit: true, functional: true}
-          - {os: windows-2022, rid: win-x86, unit: true, functional: true}
-          - {os: windows-2022, rid: win-arm64, unit: false, functional: false}
-          - {os: ubuntu-24.04, rid: linux-x64, unit: true, functional: true}
           - {os: ubuntu-24.04-arm, rid: linux-arm64, unit: true, functional: true}
-          - {os: ubuntu-24.04, rid: linux-arm, unit: false, functional: false}
-          - {os: ubuntu-24.04, rid: linux-musl-x64, unit: true, functional: false}
           - {os: ubuntu-24.04-arm, rid: linux-musl-arm64, unit: true, functional: false}
-          - {os: macos-15-intel, rid: osx-x64, unit: true, functional: true}
-          - {os: macos-15, rid: osx-arm64, unit: true, functional: true}
-          - {os: ubuntu-24.04, rid: linux-x64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
+          - {os: ubuntu-24.04-arm, rid: linux-arm64, unit: true, functional: true, label: baseline, sha: f352e901b3082863d56fe9d18e9148bdc23ea43b}
     env:
       TEST_SHA: ${{ matrix.sha || '51f59b0df7e24a7f9ba272e4a01b1a4eca84e52d' }}
     steps:
@@ -78,6 +70,13 @@ jobs:
         if: ${{ !cancelled() && (steps.unix.outcome == 'success' || steps.windows.outcome == 'success') }}
         shell: bash
         run: bash src/Misc/check-symlinks.sh
+      - name: Create owner-only VSTest temporary directories
+        shell: bash
+        run: |
+          runtime_dir="$(mktemp -d "$RUNNER_TEMP/vstest-runtime.XXXXXXXX")"
+          temp_dir="$(mktemp -d "$RUNNER_TEMP/vstest-temp.XXXXXXXX")"
+          chmod 700 "$runtime_dir" "$temp_dir"
+          printf 'XDG_RUNTIME_DIR=%s\nTMPDIR=%s\n' "$runtime_dir" "$temp_dir" >> "$GITHUB_ENV"
       - name: Unix L0 unit tests and coverage
         if: ${{ !cancelled() && runner.os != 'Windows' && matrix.unit && steps.unix.outcome == 'success' }}
         working-directory: src
